@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-section">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">Vaccination Analysis</p>
+            <h1>{{ page_title }}</h1>
+            <p>{{ page_description }}</p>
+        </div>
+        <div class="header-actions">
+            <a href="/export-csv/second-dose" class="btn btn-primary">Export CSV</a>
+        </div>
+    </div>
+
+    <div class="dashboard-panel">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h2 id="chartCaption">Top 10 States - Second Dose</h2>
+                    <p class="chart-copy">Switch between first dose, second dose, and gender distribution views.</p>
+                </div>
+                <div class="filter-row">
+                    <label for="pageDataView">View</label>
+                    <select id="pageDataView">
+                        <option value="first">Top 10 First Dose</option>
+                        <option value="second" selected>Top 10 Second Dose</option>
+                        <option value="gender">Gender Distribution</option>
+                    </select>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="pageChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-panel">
+        <div class="table-toolbar">
+            <div class="search-wrapper">
+                <label for="pageSearch">Search state</label>
+                <input id="pageSearch" type="search" placeholder="Search state" />
+            </div>
+            <button id="pageDownload" class="btn btn-secondary">Download Table</button>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort-key="State">State</th>
+                        <th class="sortable" data-sort-key="Second_Dose_Administered">Second Dose</th>
+                        <th class="sortable" data-sort-key="First_Dose_Administered">First Dose</th>
+                        <th class="sortable" data-sort-key="Total_Doses_Administered">Total Doses</th>
+                    </tr>
+                </thead>
+                <tbody id="detailTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+<script id="pageTableData" type="application/json">{{ page_data|tojson }}</script>
+<script id="pageChartData" type="application/json">{{ chart_data|tojson }}</script>
+<script id="pageGenderData" type="application/json">{{ gender_data|tojson }}</script>
+<script>
+function initPageChart() {
+    const chartCanvas = document.getElementById('pageChart');
+    const viewSelect = document.getElementById('pageDataView');
+    const caption = document.getElementById('chartCaption');
+    const chartDataJson = document.getElementById('pageChartData');
+    const genderDataJson = document.getElementById('pageGenderData');
+    
+    if (!chartCanvas || !viewSelect || !chartDataJson) return;
+    
+    const firstDose = JSON.parse(chartDataJson.textContent);
+    const secondDose = firstDose;
+    const genderData = JSON.parse(genderDataJson.textContent);
+    
+    let activeChart = null;
+    
+    function destroyChart() {
+        if (activeChart) {
+            activeChart.destroy();
+            activeChart = null;
+        }
+    }
+    
+    function buildChart(view) {
+        destroyChart();
+        
+        const ctx = chartCanvas.getContext('2d');
+        let config = {};
+        
+        if (view === 'first') {
+            const labels = firstDose.map(item => item.State);
+            const data = firstDose.map(item => item.First_Dose_Administered);
+            config = {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'First Dose',
+                        data,
+                        backgroundColor: ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#93c5fd', '#bfdbfe', '#60a5fa', '#2563eb', '#1d4ed8'],
+                        borderWidth: 0,
+                        borderRadius: 8,
+                        maxBarThickness: 50
+                    }]
+                }
+            };
+        } else if (view === 'second') {
+            const labels = secondDose.map(item => item.State);
+            const data = secondDose.map(item => item.Second_Dose_Administered);
+            config = {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Second Dose',
+                        data,
+                        backgroundColor: ['#10b981', '#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5', '#a7f3d0', '#6ee7b7', '#34d399', '#059669', '#047857'],
+                        borderWidth: 0,
+                        borderRadius: 8,
+                        maxBarThickness: 50
+                    }]
+                }
+            };
+        } else {
+            const labels = Object.keys(genderData);
+            const data = Object.values(genderData);
+            config = {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Gender Distribution',
+                        data,
+                        backgroundColor: ['#2563eb', '#16a34a', '#f97316'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                }
+            };
+        }
+        
+        config.options = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { 
+                    display: view === 'gender',
+                    position: 'bottom'
+                },
+                tooltip: { 
+                    mode: 'index', 
+                    intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    padding: 12,
+                    borderRadius: 8,
+                    displayColors: true
+                }
+            },
+            scales: view === 'gender' ? {} : {
+                x: { 
+                    grid: { display: false },
+                    ticks: { color: '#4b5563', font: { size: 12 } }
+                },
+                y: { 
+                    grid: { color: 'rgba(148,163,184,0.18)' },
+                    ticks: { color: '#4b5563', beginAtZero: true, font: { size: 12 } }
+                }
+            }
+        };
+        
+        activeChart = new Chart(ctx, config);
+    }
+    
+    buildChart(viewSelect.value);
+    caption.textContent = viewSelect.options[viewSelect.selectedIndex].text;
+    
+    viewSelect.addEventListener('change', (event) => {
+        buildChart(event.target.value);
+        caption.textContent = event.target.options[event.target.selectedIndex].text;
+    });
+}
+
+window.addEventListener('load', () => {
+    initPageChart();
+    const pageDataJson = document.getElementById('pageTableData');
+    if (pageDataJson) {
+        const tableData = JSON.parse(pageDataJson.textContent);
+        const tableBody = document.getElementById('detailTableBody');
+        const searchInput = document.getElementById('pageSearch');
+        const downloadButton = document.getElementById('pageDownload');
+        
+        if (tableBody) {
+            tableBody.innerHTML = tableData.map(row => `
+                <tr>
+                    <td>${row.State}</td>
+                    <td>${row.Second_Dose_Administered.toLocaleString()}</td>
+                    <td>${row.First_Dose_Administered.toLocaleString()}</td>
+                    <td>${row.Total_Doses_Administered.toLocaleString()}</td>
+                </tr>`).join('');
+        }
+        
+        if (searchInput && downloadButton) {
+            let currentSort = { key: 'Second_Dose_Administered', direction: 'desc' };
+            
+            const renderTable = () => {
+                const search = searchInput.value.toLowerCase();
+                let filtered = tableData.filter(row => row.State.toLowerCase().includes(search));
+                filtered.sort((a, b) => {
+                    const aVal = a[currentSort.key];
+                    const bVal = b[currentSort.key];
+                    return currentSort.direction === 'asc' ? aVal - bVal : bVal - aVal;
+                });
+                tableBody.innerHTML = filtered.map(row => `
+                    <tr>
+                        <td>${row.State}</td>
+                        <td>${row.Second_Dose_Administered.toLocaleString()}</td>
+                        <td>${row.First_Dose_Administered.toLocaleString()}</td>
+                        <td>${row.Total_Doses_Administered.toLocaleString()}</td>
+                    </tr>`).join('');
+            };
+            
+            searchInput.addEventListener('input', renderTable);
+            downloadButton.addEventListener('click', () => {
+                const search = searchInput.value.toLowerCase();
+                const filtered = tableData.filter(row => row.State.toLowerCase().includes(search));
+                const headers = ['State', 'Second Dose', 'First Dose', 'Total Doses'];
+                const csvRows = [headers.join(',')].concat(
+                    filtered.map(row => [row.State, row.Second_Dose_Administered, row.First_Dose_Administered, row.Total_Doses_Administered].join(','))
+                );
+                const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'second_dose_data.csv';
+                link.click();
+            });
+        }
+    }
+});
+</script>
+{% endblock %}

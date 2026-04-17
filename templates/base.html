@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COVID Vaccine Analytics Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page-loader" id="pageLoader">
+    <div class="loader"></div>
+    <p>Preparing insights...</p>
+</div>
+<header class="topbar">
+    <div class="brand">Vaccine Insights</div>
+    <nav class="main-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">Dashboard</a>
+        <a href="/description" class="nav-link {% if active_page == 'description' %}active{% endif %}">Dataset</a>
+        <a href="/first-dose" class="nav-link {% if active_page == 'first_dose' %}active{% endif %}">First Dose</a>
+        <a href="/second-dose" class="nav-link {% if active_page == 'second_dose' %}active{% endif %}">Second Dose</a>
+        <a href="/male-female" class="nav-link {% if active_page == 'gender' %}active{% endif %}">Gender</a>
+    </nav>
+</header>
+<main class="page-content">
+    {% block content %}{% endblock %}
+</main>
+<footer class="footer">
+    <span>made by Amar vendant and gauvrav</span>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

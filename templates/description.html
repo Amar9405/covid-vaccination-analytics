@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-section description-page">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">Dataset Overview</p>
+            <h1>COVID Vaccine Statewise Data</h1>
+            <p>Understand the structure and coverage of the vaccination dataset powering the dashboard.</p>
+        </div>
+        <a href="/export-csv/all" class="btn btn-primary">Download Raw CSV</a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="info-card">
+            <span class="card-label">Total Records</span>
+            <strong>{{ rows }}</strong>
+        </div>
+        <div class="info-card">
+            <span class="card-label">Total Columns</span>
+            <strong>{{ cols }}</strong>
+        </div>
+        <div class="info-card">
+            <span class="card-label">Unique States</span>
+            <strong>{{ unique_states }}</strong>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <h2>Data Fields</h2>
+        <p class="description-copy">The dataset contains state-wise vaccine delivery details, including doses administered, gender breakdown, and age categories.</p>
+        <ul class="column-list">
+            {% for column in columns %}
+                <li>{{ column }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endblock %}

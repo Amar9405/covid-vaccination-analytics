@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashboard-intro">
+    <div>
+        <h1>COVID-19 Vaccination Insights</h1>
+        <p>Turn data into clean state-level analysis with powerful visuals, comparison metrics, and a sleek dashboard layout.</p>
+    </div>
+    <a href="/export-csv/all" class="btn btn-primary">Export Latest CSV</a>
+</section>
+
+<section class="summary-grid">
+    <article class="stat-card">
+        <span class="card-label">Total Vaccinations</span>
+        <strong>{{ '{:,}'.format(total_vaccinations) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="card-label">Total States Covered</span>
+        <strong>{{ total_states }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="card-label">First Dose Total</span>
+        <strong>{{ '{:,}'.format(total_first) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="card-label">Second Dose Total</span>
+        <strong>{{ '{:,}'.format(total_second) }}</strong>
+    </article>
+</section>
+
+<section class="page-section">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">Performance snapshot</p>
+            <h2>Key trends at a glance</h2>
+        </div>
+    </div>
+    <div class="insights-panel">
+        <div class="insight-card">
+            <h3>Highest first dose state</h3>
+            <p class="text-large">{{ top_states[0].State if top_states else 'N/A' }}</p>
+            <p class="text-muted">{{ '{:,}'.format(top_states[0].First_Dose_Administered) if top_states else '' }} first doses</p>
+        </div>
+        <div class="insight-card">
+            <h3>Highest second dose state</h3>
+            <p class="text-large">{{ top10_second[0].State if top10_second else 'N/A' }}</p>
+            <p class="text-muted">{{ '{:,}'.format(top10_second[0].Second_Dose_Administered) if top10_second else '' }} second doses</p>
+        </div>
+    </div>
+</section>
+
+<section class="insights-panel">
+    <div class="insight-card">
+        <h2>Top 5 States</h2>
+        <ul id="topStatesList" class="insight-list"></ul>
+    </div>
+    <div class="insight-card">
+        <h2>Lowest 5 States</h2>
+        <ul id="lowStatesList" class="insight-list"></ul>
+    </div>
+</section>
+
+<section class="dashboard-panel">
+    <div class="chart-card">
+        <div class="chart-header">
+            <div>
+                <h2 id="chartCaption">Top 10 States - First Dose</h2>
+                <p class="chart-copy">Switch between top first dose, second dose, and gender distribution.</p>
+            </div>
+            <div class="filter-row">
+                <label for="dataView">View</label>
+                <select id="dataView">
+                    <option value="first">Top 10 First Dose</option>
+                    <option value="second">Top 10 Second Dose</option>
+                    <option value="gender">Gender Distribution</option>
+                </select>
+            </div>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="mainChart"></canvas>
+        </div>
+    </div>
+    <div class="table-card">
+        <div class="card-toolbar">
+            <div class="search-wrapper">
+                <label for="stateFilter">Search state</label>
+                <input id="stateFilter" type="search" placeholder="Search by state name" />
+            </div>
+            <button id="downloadCsvButton" class="btn btn-secondary">Download Table</button>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort-key="State">State</th>
+                        <th class="sortable" data-sort-key="Total_Doses_Administered">Total Doses</th>
+                        <th class="sortable" data-sort-key="First_Dose_Administered">First Dose</th>
+                        <th class="sortable" data-sort-key="Second_Dose_Administered">Second Dose</th>
+                        <th class="sortable" data-sort-key="Male_Doses_Administered">Male</th>
+                        <th class="sortable" data-sort-key="Female_Doses_Administered">Female</th>
+                    </tr>
+                </thead>
+                <tbody id="dashboardTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<script id="dashboardData" type="application/json">{{ {'firstDose': top10_first, 'secondDose': top10_second, 'gender': gender_data, 'tableRows': table_rows, 'topStates': top_states, 'lowStates': low_states}|tojson }}</script>
+{% endblock %}

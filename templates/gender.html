@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-section gender-page">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">Vaccination Analysis</p>
+            <h1>Male / Female / Transgender Distribution</h1>
+            <p>Switch between first dose, second dose, and gender distribution views.</p>
+        </div>
+        <div class="header-actions">
+            <a href="/export-csv/gender" class="btn btn-primary">Export CSV</a>
+        </div>
+    </div>
+
+    <div class="summary-grid gender-grid">
+        <article class="stat-card gender-card">
+            <span class="card-label">Male Doses</span>
+            <strong>{{ '{:,}'.format(gender_totals['Male']) }}</strong>
+        </article>
+        <article class="stat-card gender-card">
+            <span class="card-label">Female Doses</span>
+            <strong>{{ '{:,}'.format(gender_totals['Female']) }}</strong>
+        </article>
+        <article class="stat-card gender-card">
+            <span class="card-label">Transgender Doses</span>
+            <strong>{{ '{:,}'.format(gender_totals['Transgender']) }}</strong>
+        </article>
+        <article class="stat-card gender-card">
+            <span class="card-label">Total Vaccinated</span>
+            <strong>{{ '{:,}'.format(total_vaccinated) }}</strong>
+        </article>
+    </div>
+
+    <div class="dashboard-panel">
+        <div class="chart-card">
+            <div class="chart-header">
+                <div>
+                    <h2 id="chartCaption">Gender Distribution</h2>
+                    <p class="chart-copy">Switch between first dose, second dose, and gender distribution views.</p>
+                </div>
+                <div class="filter-row">
+                    <label for="pageDataView">View</label>
+                    <select id="pageDataView">
+                        <option value="first">Top 10 First Dose</option>
+                        <option value="second">Top 10 Second Dose</option>
+                        <option value="gender" selected>Gender Distribution</option>
+                    </select>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="pageChart"></canvas>
+            </div>
+        </div>
+    </div>
+</section>
+<script id="pageChartData" type="application/json">{{ chart_data|tojson }}</script>
+<script id="pageGenderData" type="application/json">{{ gender_data|tojson }}</script>
+<script>
+function initGenderChart() {
+    const chartCanvas = document.getElementById('pageChart');
+    const viewSelect = document.getElementById('pageDataView');
+    const caption = document.getElementById('chartCaption');
+    const chartDataJson = document.getElementById('pageChartData');
+    const genderDataJson = document.getElementById('pageGenderData');
+    
+    if (!chartCanvas || !viewSelect || !genderDataJson) return;
+    
+    const firstDose = JSON.parse(chartDataJson.textContent);
+    const genderData = JSON.parse(genderDataJson.textContent);
+    
+    let activeChart = null;
+    
+    function destroyChart() {
+        if (activeChart) {
+            activeChart.destroy();
+            activeChart = null;
+        }
+    }
+    
+    function buildChart(view) {
+        destroyChart();
+        
+        const ctx = chartCanvas.getContext('2d');
+        let config = {};
+        
+        if (view === 'first') {
+            const labels = firstDose.map(item => item.State);
+            const data = firstDose.map(item => item.First_Dose_Administered);
+            config = {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'First Dose',
+                        data,
+                        backgroundColor: ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#93c5fd', '#bfdbfe', '#60a5fa', '#2563eb', '#1d4ed8'],
+                        borderWidth: 0,
+                        borderRadius: 8,
+                        maxBarThickness: 50
+                    }]
+                }
+            };
+        } else if (view === 'second') {
+            const labels = firstDose.map(item => item.State);
+            const data = firstDose.map(item => item.Second_Dose_Administered);
+            config = {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Second Dose',
+                        data,
+                        backgroundColor: ['#10b981', '#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5', '#a7f3d0', '#6ee7b7', '#34d399', '#059669', '#047857'],
+                        borderWidth: 0,
+                        borderRadius: 8,
+                        maxBarThickness: 50
+                    }]
+                }
+            };
+        } else {
+            const labels = Object.keys(genderData);
+            const data = Object.values(genderData);
+            config = {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Gender Distribution',
+                        data,
+                        backgroundColor: ['#2563eb', '#16a34a', '#f97316'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                }
+            };
+        }
+        
+        config.options = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { 
+                    display: view === 'gender',
+                    position: 'bottom'
+                },
+                tooltip: { 
+                    mode: 'index', 
+                    intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    padding: 12,
+                    borderRadius: 8,
+                    displayColors: true
+                }
+            },
+            scales: view === 'gender' ? {} : {
+                x: { 
+                    grid: { display: false },
+                    ticks: { color: '#4b5563', font: { size: 12 } }
+                },
+                y: { 
+                    grid: { color: 'rgba(148,163,184,0.18)' },
+                    ticks: { color: '#4b5563', beginAtZero: true, font: { size: 12 } }
+                }
+            }
+        };
+        
+        activeChart = new Chart(ctx, config);
+    }
+    
+    buildChart(viewSelect.value);
+    caption.textContent = viewSelect.options[viewSelect.selectedIndex].text;
+    
+    viewSelect.addEventListener('change', (event) => {
+        buildChart(event.target.value);
+        caption.textContent = event.target.options[event.target.selectedIndex].text;
+    });
+}
+
+window.addEventListener('load', () => {
+    initGenderChart();
+});
+</script>
+{% endblock %}
